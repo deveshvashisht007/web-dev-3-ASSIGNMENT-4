@@ -1,56 +1,216 @@
-# Secure Connect and Communication Platform
+# Secure Connect
 
-Lab 4 - Web Dev III
+A secure Express, MongoDB, JWT, bcrypt, and Socket.IO communication platform.
+
+## Features
+
+- User signup and login
+- Password hashing with bcrypt
+- JWT authentication through bearer tokens and HTTP-only cookies
+- Protected personal notes
+- Admin-only user and note endpoints
+- Real-time chat rooms with message history
+- Server-side role-based access control
+
+## Requirements
+
+- Node.js 18 or newer
+- MongoDB running locally or a MongoDB Atlas connection
 
 ## Setup
 
-1. Install dependencies
-   ```bash
-   npm install
-   ```
-2. Create a `.env` file (see `.env.example`)
-   ```
-   PORT=5000
-   MONGO_URI=mongodb://127.0.0.1:27017/secure_connect
-   JWT_SECRET=your_secret_here
-   JWT_EXPIRES_IN=1h
-   ADMIN_EMAIL=admin@example.com
-   ```
-3. Start MongoDB, then run the server
-   ```bash
-   node server.js
-   ```
-   Server runs at `http://localhost:5000`.
+```bash
+npm install
+cp .env.example .env
+npm start
+```
+
+For Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+npm start
+```
+
+Set the following values in `.env`:
+
+```env
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/secure_connect
+JWT_SECRET=replace_with_a_long_random_secret
+JWT_EXPIRES_IN=1h
+ADMIN_EMAIL=admin@example.com
+```
+
+The server runs at `http://localhost:5000`.
+
+## Authentication
+
+Send the login token as a bearer token:
+
+```http
+Authorization: Bearer <token>
+```
+
+You can also authenticate using the HTTP-only `token` cookie set during login.
 
 ## API Endpoints
 
-| Method | Route | Access | Description |
-|---|---|---|---|
-| POST | /api/auth/signup | Public | Register a user |
-| POST | /api/auth/login | Public | Login and get JWT |
-| GET | /api/notes | JWT | Get my notes |
-| POST | /api/notes | JWT | Create a note |
-| GET | /api/notes/:id | JWT | Get a note |
-| PUT | /api/notes/:id | JWT | Update a note |
-| DELETE | /api/notes/:id | JWT | Delete a note |
-| GET | /api/admin/users | Admin | List all users |
+### Auth
 
-Requests without a token return `403 No token provided`.
+#### Signup
+
+```http
+POST http://localhost:5000/api/auth/signup
+Content-Type: application/json
+```
+
+```json
+{
+  "username": "devesh",
+  "email": "devesh@example.com",
+  "password": "123456"
+}
+```
+
+Response:
+
+```json
+{
+  "message": "User registered",
+  "id": "<user-id>",
+  "username": "devesh",
+  "email": "devesh@example.com"
+}
+```
+
+#### Login
+
+```http
+POST http://localhost:5000/api/auth/login
+Content-Type: application/json
+```
+
+```json
+{
+  "email": "devesh@example.com",
+  "password": "123456"
+}
+```
+
+Response:
+
+```json
+{
+  "message": "Login successful",
+  "token": "<jwt-token>"
+}
+```
+
+#### Get current user
+
+```http
+GET http://localhost:5000/api/auth/me
+Authorization: Bearer <token>
+```
+
+#### Logout
+
+```http
+POST http://localhost:5000/api/auth/logout
+```
+
+### Notes
+
+All note endpoints require authentication.
+
+#### Create a note
+
+```http
+POST http://localhost:5000/api/notes
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+  "title": "My first note",
+  "content": "This is a private note."
+}
+```
+
+#### Get personal notes
+
+```http
+GET http://localhost:5000/api/notes
+Authorization: Bearer <token>
+```
+
+#### Get one note
+
+```http
+GET http://localhost:5000/api/notes/<note-id>
+Authorization: Bearer <token>
+```
+
+#### Update a note
+
+```http
+PUT http://localhost:5000/api/notes/<note-id>
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+  "title": "Updated title",
+  "content": "Updated content"
+}
+```
+
+#### Delete a note
+
+```http
+DELETE http://localhost:5000/api/notes/<note-id>
+Authorization: Bearer <token>
+```
+
+### Admin
+
+The account matching `ADMIN_EMAIL` receives the `admin` role during signup.
+
+#### Get all users
+
+```http
+GET http://localhost:5000/api/admin/users
+Authorization: Bearer <admin-token>
+```
+
+#### Get all notes
+
+```http
+GET http://localhost:5000/api/admin/notes
+Authorization: Bearer <admin-token>
+```
 
 ## Real-Time Chat
 
-Open `http://localhost:5000` in two browser windows, log in with different users, and chat in the `general` room.
+The chat interface is available at `http://localhost:5000/` after login.
 
-## Screenshots
+Socket.IO events:
 
-### Signup and Login
-<img width="1396" height="897" alt="Screenshot 2026-11-24 091411" src="https://github.com/user-attachments/assets/9d55101e-46d3-4ab6-bf9b-5fd457c701ee" />
-<img width="1377" height="890" alt="Screenshot 2026-11-24 091441" src="https://github.com/user-attachments/assets/adb8fb9c-74a9-4fd1-9d1a-bef92dc69374" />
+- `joinRoom(room)` — join a chat room and receive the latest 20 messages
+- `leaveRoom(room)` — leave a chat room
+- `chatMessage({ room, text })` — send a message
+- `typing(room)` — notify other users that a user is typing
+- `history` — receive recent room messages
+- `message` — receive a new room message
+- `notification` — receive join or leave notifications
 
-### Notes API
-<img width="1408" height="937" alt="Screenshot 2026-11-24 092417" src="https://github.com/user-attachments/assets/987f4b7b-09e1-4ff6-9e12-3a6da2532e09" />
-<img width="1390" height="917" alt="Screenshot 2026-11-24 092524" src="https://github.com/user-attachments/assets/3b5aebef-70c1-40ec-9b6f-9ee7dca3ea01" />
-<img width="1395" height="900" alt="Screenshot 2026-11-24 092650" src="https://github.com/user-attachments/assets/2ac0b5ca-5106-454a-895a-9966e0381cc0" />
+## Development
 
-### Real-Time Chat
-<img width="1917" height="972" alt="Screenshot 2026-11-24 093621" src="https://github.com/user-attachments/assets/93c62257-fea4-49df-a4df-63a5f66212cc" />
+```bash
+npm run dev
+```
+
+
