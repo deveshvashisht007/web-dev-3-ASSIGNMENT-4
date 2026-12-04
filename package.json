@@ -2,6 +2,7 @@
   "name": "secure-connect",
   "version": "1.0.0",
   "description": "Lab 4 - Secure Connect and Communication Platform (Express, JWT, bcrypt, Socket.IO)",
+  "author": "deveshvashisht007",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
